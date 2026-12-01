@@ -1,0 +1,3 @@
+# Attribution
+
+arrCEA application includes a CSV parser from the user's arrCPROPEP v0.16 archive and is GPL-2.0-only (see LICENSE). New standalone api_worker source is Apache-2.0 (see api_worker/LICENSE.txt) and does not link application code. NASA CEA 3.3.4 is bundled as the original supplied archive, retaining its license/notice and dependencies. SHA-256 and source revision are documented in docs/TEST_RESULTS.md. This is a separate executable/process integration, not a linked GPL-2.0-only and Apache-2.0 program. This is an engineering design choice, not a legal opinion. No NASA endorsement or warranty.

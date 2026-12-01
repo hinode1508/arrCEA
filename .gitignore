@@ -1,0 +1,8 @@
+/build/
+/build_*/
+/dist/
+/cea-3.3.4/
+/run_api/
+/run_native/
+/dist_windows*/
+/arrCEA-windows-x64.zip

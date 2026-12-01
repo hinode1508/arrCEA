@@ -1,0 +1,5 @@
+problem case=Inert-Single tp p(bar)=1 t(k)=300
+reactants
+ name=Ar moles=1
+output siunits
+end

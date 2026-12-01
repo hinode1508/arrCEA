@@ -1,0 +1,3 @@
+case_id,deck_file,parameter,start,stop,step
+argon,api_argon.inp,temperature_K,300,500,50
+mixture,api_mixture.inp,,,,

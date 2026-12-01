@@ -1,0 +1,5 @@
+problem case=Inert-TP tp p(bar)=1 t(k)={{VALUE}}
+reactants
+ name=Ar moles=1
+output siunits
+end
