@@ -1,4 +1,4 @@
-# arrCEA v0.3 — NASA CEA 3.3.4 unified thermochemical case model (development preview)
+# arrCEA — NASA CEA 3.3.4 batch workspace (development preview)
 
 Native Win32/C++17 application and portable batch CLI. This release includes the **unchanged uploaded CEA 3.3.4 source ZIP** (commit 4c5c612efa2002a94e3a5a1f33b1674d55c65340), builds the official CLI, shared C API and compiled thermodynamic/transport databases, and adds a standalone C API worker. No CPROPEP numerical source/database. No Qt, Python or Java runtime is required. Linux builds the batch CLI, not the Win32 GUI.
 
@@ -6,7 +6,11 @@ Native Win32/C++17 application and portable batch CLI. This release includes the
 
 Linux: CMake >=3.19, GCC/G++ and gfortran (tested GNU 14.2), make. Run `bash Build_Linux.sh`. It extracts the vendored source, builds CEA, builds the worker separately, builds the app, runs two test groups and installs to `dist`. Fortran runtime dependencies must be present on the target Linux system.
 
-Windows: install Visual Studio 2022 Desktop development with C++, CMake, Ninja, and Intel oneAPI Fortran (ifx). Open an **x64 Intel oneAPI developer command prompt** with MSVC `cl`, `ifx`, `ninja` and `cmake` in PATH. Run `Build_Windows.bat` to build, run CTest, stage `dist_windows`, and smoke-test both backends from the extracted `arrCEA-windows-x64.zip`. This recipe requires verification on a Windows host with Intel oneAPI before distribution. `Build_Windows_App_Only.bat` builds just the original app if you have only Visual Studio/CMake. You may independently build the official CEA CLI or C API using NASA's supported toolchain, then build `api_worker` with `-DCEA_ROOT=<CEA installation prefix>` and place the official shared library next to the worker on Windows. Match architecture and toolchains. Prefer ASCII paths until Fortran Unicode path handling is tested.
+Windows users: [download the portable Windows x64 ZIP](https://raw.githubusercontent.com/hinode1508/arrCEA/refs/heads/downloads/windows-x64/arrCEA-windows-x64.zip), extract it as a whole and open `arrCEA.exe`. It includes CEA, its databases, the worker and MinGW runtime DLLs.
+
+Windows release builds: use `bash Build_Windows_MinGW.sh` on Linux with CMake, GNU Make, a MinGW-w64 x86-64 GCC/G++/GFortran toolchain, and x86-64 Wine. The script builds the GUI and both CEA backends, compiles databases with the Windows CEA binary, and runs both backends from the extracted ZIP under Wine before writing `arrCEA-windows-x64.zip`. Override `MINGW_CC`, `MINGW_CXX`, `MINGW_FC`, `MINGW_STRIP`, or `WINDOWS_RUNNER` if your toolchain uses different names.
+
+The legacy Windows scripts remain available for developers with an existing MSVC/Intel oneAPI installation.
 
 ## Thermochemical case model and execution modes
 

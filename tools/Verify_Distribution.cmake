@@ -12,16 +12,16 @@ set(dist "${WORK_DIR}/unpacked")
 file(MAKE_DIRECTORY "${dist}")
 file(ARCHIVE_EXTRACT INPUT "${ARCHIVE}" DESTINATION "${dist}")
 
-if(CMAKE_HOST_WIN32)
+if(CMAKE_HOST_WIN32 OR WINDOWS_RUNNER)
   set(suffix ".exe")
 endif()
 
 function(verify_batch mode manifest solver expected)
   set(output "${WORK_DIR}/${mode}")
   execute_process(
-    COMMAND "${dist}/arrcea_batch${suffix}" "${mode}" "${dist}/examples/${manifest}"
-            "${dist}/cea/bin/${solver}${suffix}" "${output}" "${dist}/cea/data" 60
-    WORKING_DIRECTORY "${WORK_DIR}"
+    COMMAND ${WINDOWS_RUNNER} "./arrcea_batch${suffix}" "${mode}" "examples/${manifest}"
+            "cea/bin/${solver}${suffix}" "../${mode}" "cea/data" 60
+    WORKING_DIRECTORY "${dist}"
     RESULT_VARIABLE result
     TIMEOUT 120
   )
