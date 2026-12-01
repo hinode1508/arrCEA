@@ -1,12 +1,14 @@
 # arrCEA — NASA CEA 3.3.4 batch workspace (development preview)
 
+**[下載 Windows x64 免安裝版 · Download portable Windows x64 ZIP](https://raw.githubusercontent.com/hinode1508/arrCEA/refs/heads/downloads/windows-x64/arrCEA-windows-x64.zip)**
+
+Extract `arrCEA-windows-x64.zip` in full and open `arrCEA.exe`. The portable ZIP includes the CEA solver, databases, worker and runtime DLLs.
+
 Native Win32/C++17 application and portable batch CLI. This release includes the **unchanged uploaded CEA 3.3.4 source ZIP** (commit 4c5c612efa2002a94e3a5a1f33b1674d55c65340), builds the official CLI, shared C API and compiled thermodynamic/transport databases, and adds a standalone C API worker. No CPROPEP numerical source/database. No Qt, Python or Java runtime is required. Linux builds the batch CLI, not the Win32 GUI.
 
 ## Build
 
 Linux: CMake >=3.19, GCC/G++ and gfortran (tested GNU 14.2), make. Run `bash Build_Linux.sh`. It extracts the vendored source, builds CEA, builds the worker separately, builds the app, runs two test groups and installs to `dist`. Fortran runtime dependencies must be present on the target Linux system.
-
-Windows users: [download the portable Windows x64 ZIP](https://raw.githubusercontent.com/hinode1508/arrCEA/refs/heads/downloads/windows-x64/arrCEA-windows-x64.zip), extract it as a whole and open `arrCEA.exe`. It includes CEA, its databases, the worker and MinGW runtime DLLs.
 
 Windows release builds: use `bash Build_Windows_MinGW.sh` on Linux with CMake, GNU Make, a MinGW-w64 x86-64 GCC/G++/GFortran toolchain, and x86-64 Wine. The script builds the GUI and both CEA backends, compiles databases with the Windows CEA binary, and runs both backends from the extracted ZIP under Wine before writing `arrCEA-windows-x64.zip`. Override `MINGW_CC`, `MINGW_CXX`, `MINGW_FC`, `MINGW_STRIP`, or `WINDOWS_RUNNER` if your toolchain uses different names.
 
@@ -46,7 +48,7 @@ The Windows equilibrium form can save validated decks in all six modes. Choose t
 
 ## Rocket sweep in the Windows GUI
 
-Click **Rocket sweep…** and enter one CEA database species for fuel and one for oxidizer. Enter chamber pressure in bar and reactant temperatures in Kelvin. Enter the O/F mass-ratio points and the supersonic expansion ratios `Ae/At` as two space- or comma-separated lists. The native equilibrium rocket solver runs every combination. The GUI creates the input directly from these fields.
+Click **Rocket sweep…**. Enter CEA species names and weights in grams in the side-by-side **Fuel** and **Oxidizer** panels. Each panel accepts up to six ingredients and displays the total weight. Blank rows are optional. arrCEA normalizes each panel independently to define its composition, and the O/F list sets the mass ratio between the two blends. Under **Operating conditions**, enter chamber pressure in bar and the initial temperature of each blend in Kelvin. Enter the O/F mass-ratio points and the supersonic expansion ratios `Ae/At` as two space- or comma-separated lists. The native equilibrium rocket solver runs every combination. The GUI creates the input directly from these fields.
 
 If a native CEA executable is packaged with the app, it is available as the default. Choose another executable with **Browse** or supply a different CEA data directory if needed. Set **New output directory**, or leave it blank to create a fresh run in the system temporary directory. After the run, **View CEA output** displays the first case's raw report (or its log if a report is unavailable), and **Open last run** opens the directory with the saved deck and all solver files. Native status remains review-required.
 

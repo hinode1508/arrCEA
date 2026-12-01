@@ -12,8 +12,12 @@ struct Case {
     std::string id, deck, parameter, value;
     const ModeSpec* mode() const { return equilibrium_mode(deck); }
 };
+struct RocketIngredient {
+    std::string species, weight_grams;
+};
 struct RocketSweep {
-    std::string fuel, oxidizer, chamber_pressure_bar;
+    std::vector<RocketIngredient> fuel, oxidizer;
+    std::string chamber_pressure_bar;
     std::string fuel_temperature_K, oxidizer_temperature_K;
     std::string of_points, expansion_points;
 };

@@ -59,16 +59,36 @@ static void add_schedule(std::ostream& deck, const std::string& keyword,
     deck << '\n';
 }
 
-Case make_rocket_sweep(const RocketSweep& input) {
-    const auto valid_name = [](const std::string& name) {
-        return !name.empty() && name.size() <= 32 &&
-               name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-                                      "0123456789()+-_*./") == std::string::npos;
-    };
-    if (!valid_name(input.fuel) || !valid_name(input.oxidizer)) {
-        throw std::runtime_error("Enter one CEA database name each for fuel and oxidizer");
-    }
+static void add_rocket_blend(std::ostream& deck, const char* keyword, const std::string& label,
+                             const std::vector<RocketIngredient>& ingredients, double temperature) {
+    if (ingredients.empty()) throw std::runtime_error("Enter at least one " + label + " ingredient");
 
+    std::vector<double> weights;
+    std::unordered_set<std::string> species;
+    double total = 0;
+    for (const auto& ingredient : ingredients) {
+        const auto& name = ingredient.species;
+        if (name.empty() || name.size() > 32 ||
+            name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+                                   "0123456789()+-_*./") != std::string::npos) {
+            throw std::runtime_error("Enter a CEA database name for each " + label + " ingredient");
+        }
+        if (!species.insert(name).second) {
+            throw std::runtime_error("Duplicate " + label + " ingredient: " + name);
+        }
+        const double weight = positive_input("Weight for " + name, ingredient.weight_grams);
+        weights.push_back(weight);
+        total += weight;
+    }
+    if (!std::isfinite(total)) throw std::runtime_error("Total " + label + " weight is too large");
+
+    for (std::size_t i = 0; i < ingredients.size(); ++i) {
+        deck << "  " << keyword << '=' << ingredients[i].species << " wt%="
+             << fmt(weights[i] / total * 100) << " t,k=" << fmt(temperature) << '\n';
+    }
+}
+
+Case make_rocket_sweep(const RocketSweep& input) {
     const auto pressure = positive_input("Chamber pressure", input.chamber_pressure_bar);
     const auto fuel_temperature = positive_input("Fuel temperature", input.fuel_temperature_K);
     const auto oxidizer_temperature = positive_input("Oxidizer temperature", input.oxidizer_temperature_K);
@@ -77,10 +97,10 @@ Case make_rocket_sweep(const RocketSweep& input) {
          << "  p,bar=" << fmt(pressure) << '\n';
     add_schedule(deck, "o/f", "O/F", input.of_points, 0);
     add_schedule(deck, "supar", "Expansion ratio", input.expansion_points, 1);
-    deck << "reactants\n"
-         << "  fuel=" << input.fuel << " wt%=100 t,k=" << fmt(fuel_temperature) << '\n'
-         << "  oxid=" << input.oxidizer << " wt%=100 t,k=" << fmt(oxidizer_temperature) << '\n'
-         << "output siunits\nend\n";
+    deck << "reactants\n";
+    add_rocket_blend(deck, "fuel", "fuel", input.fuel, fuel_temperature);
+    add_rocket_blend(deck, "oxid", "oxidizer", input.oxidizer, oxidizer_temperature);
+    deck << "output siunits\nend\n";
     return {"rocket_sweep", deck.str(), "", ""};
 }
 

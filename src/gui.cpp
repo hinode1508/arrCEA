@@ -12,6 +12,7 @@
 #include <sstream>
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <array>
 #include <optional>
 namespace {
@@ -33,9 +34,55 @@ std::wstring save_deck_path(HWND owner) {
     path.resize(wcslen(path.c_str()));
     return path;
 }
+constexpr int first_weight_id = 100;
+constexpr std::size_t ingredient_rows = 6;
+
+struct RocketBlendFields {
+    struct Row { HWND species{}, weight{}; };
+    std::array<Row, ingredient_rows> rows;
+    HWND total{};
+
+    std::vector<arr::RocketIngredient> ingredients() const {
+        std::vector<arr::RocketIngredient> result;
+        for (const auto& row : rows) {
+            auto species = utf8(get(row.species));
+            const auto first = species.find_first_not_of(" \t");
+            if (first == std::string::npos) species.clear();
+            else species = species.substr(first, species.find_last_not_of(" \t") - first + 1);
+            auto weight = utf8(get(row.weight));
+            if (!species.empty() || weight.find_first_not_of(" \t") != std::string::npos) {
+                result.push_back({std::move(species), std::move(weight)});
+            }
+        }
+        return result;
+    }
+
+    void update_total() const {
+        if (!total) return;
+        double sum = 0;
+        for (const auto& row : rows) {
+            std::wistringstream input(get(row.weight));
+            input.imbue(std::locale::classic());
+            if ((input >> std::ws).eof()) continue;
+            double weight;
+            wchar_t trailing;
+            if (!(input >> weight) || !std::isfinite(weight) || weight <= 0 ||
+                input >> trailing || !std::isfinite(sum += weight)) {
+                SetWindowTextW(total, L"Invalid");
+                return;
+            }
+        }
+        std::wostringstream text;
+        text.imbue(std::locale::classic());
+        text << sum;
+        SetWindowTextW(total, text.str().c_str());
+    }
+};
+
 struct RocketDialog {
     std::optional<arr::Case> result;
-    std::array<HWND, 7> fields{};
+    RocketBlendFields fuel, oxidizer;
+    std::array<HWND, 5> conditions{};
 };
 
 INT_PTR CALLBACK rocket_dialog(HWND window, UINT message, WPARAM command, LPARAM data) {
@@ -55,31 +102,61 @@ INT_PTR CALLBACK rocket_dialog(HWND window, UINT message, WPARAM command, LPARAM
                 SendMessageW(child, WM_SETFONT, reinterpret_cast<WPARAM>(GetStockObject(DEFAULT_GUI_FONT)), TRUE);
                 return child;
             };
-            const wchar_t* labels[] = {L"Fuel", L"Oxidizer", L"Chamber pressure (bar)",
-                L"Fuel temperature (K)", L"Oxidizer temperature (K)", L"O/F mass-ratio points",
-                L"Expansion ratio points (Ae/At)"};
-            for (int i = 0; i < 7; ++i) {
-                const int y = 10 + 19 * i;
-                control(L"STATIC", labels[i], 0, {8, y, 122, y + 14});
-                const auto initial = i == 3 || i == 4 ? L"298.15" : L"";
-                dialog.fields[i] = control(L"EDIT", initial, WS_TABSTOP | ES_AUTOHSCROLL,
-                                           {125, y, 316, y + 15});
-            }
+            const auto blend = [&](const wchar_t* title, int x, RocketBlendFields& fields, int weight_id) {
+                control(L"BUTTON", title, BS_GROUPBOX, {x, 6, x + 192, 143});
+                control(L"STATIC", L"CEA species name", 0, {x + 10, 21, x + 127, 33});
+                control(L"STATIC", L"Weight (g)", 0, {x + 133, 21, x + 182, 33});
+                for (std::size_t i = 0; i < fields.rows.size(); ++i) {
+                    const int y = 34 + 15 * static_cast<int>(i);
+                    fields.rows[i].species = control(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL,
+                                                     {x + 10, y, x + 127, y + 14});
+                    fields.rows[i].weight = control(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL | ES_RIGHT,
+                                                     {x + 133, y, x + 182, y + 14},
+                                                     weight_id + static_cast<int>(i));
+                }
+                control(L"STATIC", L"Total weight (g)", SS_RIGHT, {x + 43, 128, x + 127, 140});
+                fields.total = control(L"STATIC", L"0", SS_RIGHT, {x + 133, 128, x + 182, 140});
+            };
+            blend(L"Fuel", 8, dialog.fuel, first_weight_id);
+            blend(L"Oxidizer", 208, dialog.oxidizer, first_weight_id + static_cast<int>(ingredient_rows));
+
+            control(L"BUTTON", L"Operating conditions", BS_GROUPBOX, {8, 150, 400, 244});
+            const auto condition = [&](std::size_t index, const wchar_t* caption, const wchar_t* initial,
+                                       int x, int y, int field_right) {
+                control(L"STATIC", caption, 0, {x, y + 2, x + 110, y + 14});
+                dialog.conditions[index] = control(L"EDIT", initial, WS_TABSTOP | ES_AUTOHSCROLL,
+                                                  {x + 113, y, field_right, y + 15});
+            };
+            condition(0, L"Chamber pressure (bar)", L"", 18, 165, 194);
+            condition(1, L"Fuel temperature (K)", L"298.15", 18, 184, 194);
+            condition(2, L"Oxidizer temperature (K)", L"298.15", 211, 184, 390);
+            condition(3, L"O/F mass ratios", L"", 18, 203, 194);
+            condition(4, L"Expansion ratios (Ae/At)", L"", 211, 203, 390);
             control(L"STATIC", L"Separate points with spaces or commas. All combinations run.", 0,
-                    {8, 145, 316, 159});
-            control(L"BUTTON", L"Run sweep", BS_DEFPUSHBUTTON | WS_TABSTOP, {202, 164, 257, 180}, IDOK);
-            control(L"BUTTON", L"Cancel", WS_TABSTOP, {262, 164, 316, 180}, IDCANCEL);
-            SetFocus(dialog.fields[0]);
+                    {18, 225, 390, 239});
+            control(L"BUTTON", L"Run sweep", BS_DEFPUSHBUTTON | WS_TABSTOP, {270, 251, 333, 268}, IDOK);
+            control(L"BUTTON", L"Cancel", WS_TABSTOP, {340, 251, 400, 268}, IDCANCEL);
+            SetFocus(dialog.fuel.rows.front().species);
             return FALSE;
         }
         if (message == WM_COMMAND && LOWORD(command) == IDOK) {
             auto& dialog = *reinterpret_cast<RocketDialog*>(GetWindowLongPtrW(window, DWLP_USER));
-            const auto field = [&](size_t index) { return utf8(get(dialog.fields[index])); };
+            const auto condition = [&](std::size_t index) { return utf8(get(dialog.conditions[index])); };
             dialog.result = arr::make_rocket_sweep({
-                field(0), field(1), field(2), field(3), field(4), field(5), field(6)
+                dialog.fuel.ingredients(), dialog.oxidizer.ingredients(),
+                condition(0), condition(1), condition(2), condition(3), condition(4)
             });
             EndDialog(window, IDOK);
             return TRUE;
+        }
+        if (message == WM_COMMAND && HIWORD(command) == EN_CHANGE) {
+            const int index = LOWORD(command) - first_weight_id;
+            if (index >= 0 && index < 2 * static_cast<int>(ingredient_rows)) {
+                auto& dialog = *reinterpret_cast<RocketDialog*>(GetWindowLongPtrW(window, DWLP_USER));
+                auto& blend = index < static_cast<int>(ingredient_rows) ? dialog.fuel : dialog.oxidizer;
+                blend.update_total();
+                return TRUE;
+            }
         }
         if (message == WM_CLOSE || (message == WM_COMMAND && LOWORD(command) == IDCANCEL)) {
             EndDialog(window, IDCANCEL);
@@ -100,8 +177,8 @@ std::optional<arr::Case> rocket_sweep(HWND parent) {
         WORD menu, window_class, title;
     } layout{};
     layout.dialog.style = WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER;
-    layout.dialog.cx = 324;
-    layout.dialog.cy = 189;
+    layout.dialog.cx = 408;
+    layout.dialog.cy = 276;
     RocketDialog state;
     const auto result = DialogBoxIndirectParamW(GetModuleHandleW(nullptr), &layout.dialog, parent,
                                                 rocket_dialog, reinterpret_cast<LPARAM>(&state));

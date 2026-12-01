@@ -115,8 +115,15 @@ void check_equilibrium_options(arr::Config cfg, const arr::fs::path& root) {
 
 void check_rocket_sweep(arr::Config cfg, const arr::fs::path& root) {
     cfg.output = root / "generated_rocket_sweep";
-    arr::RocketSweep parameters{"Ar", "He", "1", "1200", "1500", "0.7, 1.9", "2 4\n7"};
+    arr::RocketSweep parameters{
+        {{"Ar", "30"}, {"Ne", "10"}}, {{"He", "1"}, {"Kr", "3"}},
+        "1", "1200", "1500", "0.7, 1.9", "2 4\n7"
+    };
     const auto item = arr::make_rocket_sweep(parameters);
+    for (const std::string expected : {"fuel=Ar wt%=75", "fuel=Ne wt%=25",
+                                       "oxid=He wt%=25", "oxid=Kr wt%=75"}) {
+        check(item.deck.find(expected) != std::string::npos, "normalize each blend independently");
+    }
     std::atomic_bool cancel{false};
     check(arr::run(cfg, {item}, cancel) == 0, "generated sweep runs with native CEA");
     const auto output = arr::read(cfg.output / "job_1" / "case.out");
